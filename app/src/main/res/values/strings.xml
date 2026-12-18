@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VoicePlay</string>
+    <string name="service_desc">Lets you control touch-screen games with your voice. Your spoken commands are turned into taps, holds and swipes on the screen positions you set up. VoicePlay does not read the screen.</string>
+</resources>
