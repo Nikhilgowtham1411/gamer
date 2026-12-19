@@ -9,8 +9,11 @@ sealed class Cmd(val label: String) {
     class Burst(val ms: Long, label: String) : Cmd(label)
     class Tap(val id: String, label: String) : Cmd(label)
     class ChangeWeapon : Cmd("change weapon")
-    class Aim(val dx: Int, val dy: Int, val level: Int, label: String) : Cmd(label)
+    class Aim(val dx: Int, val dy: Int, val level: Int, label: String, val fine: Boolean = false) : Cmd(label)
     class Turn : Cmd("turn around")
+    class Holster : Cmd("put weapons away")
+    class Mark : Cmd("mark on map")
+    class Rush : Cmd("run fast")
 }
 
 /**
@@ -86,7 +89,18 @@ object Commands {
         p("VEHICLE", "vehicle", "car", "bike", "buggy", "drive", "enter", "exit", "get in", "get out",
             "ekku", "digu", "gaadi", "వెహికల్", "కారు", "బండి", "బైక్", "ఎక్కు", "దిగు",
             "गाड़ी", "कार", "बाइक", "चढ़ो", "उतरो", "व्हीकल")
-        p("SPRINT", "sprint", "dash", "run fast", "parugu",
+        p("HOLSTER", "close weapon", "close weapons", "put away", "put away weapon", "hide weapon", "hide weapons",
+            "holster", "weapon close", "weapons close", "weapon off", "fist", "fists", "unarmed",
+            "వెపన్ క్లోజ్", "గన్ క్లోజ్", "వెపన్ దాచు", "గన్ దాచు", "తుపాకీ దాచు", "వెపన్ ఆఫ్",
+            "हथियार बंद", "वेपन बंद", "गन बंद")
+        p("MARK", "mark", "map mark", "mark map", "mark location", "mark point", "mark mid", "mark middle", "mark center",
+            "marku", "మార్క్", "మార్క్ చేయి", "మార్క్ చెయ్యి", "मार्क", "मार्क करो")
+        p("RUSH", "rush", "run fast", "fast run", "sprint run", "వేగంగా పరుగెత్తు", "तेज दौड़ो")
+        p("SAL", "scope left", "scope l", "స్కోప్ ఎడమ*", "स्कोप बाएं")
+        p("SAR", "scope right", "scope r", "స్కోప్ కుడి*", "स्कोप दाएं")
+        p("SAU", "scope up", "ads up", "స్కోప్ పైకి", "स्कोप ऊपर")
+        p("SAD", "scope down", "ads down", "స్కోప్ కిందకి", "స్కోప్ కింద*", "स्कोप नीचे")
+        p("SPRINT", "sprint", "dash", "parugu",
             "స్ప్రింట్", "పరుగెత్త*", "పరుగు*", "వేగంగా", "स्प्रिंट", "दौड़ो", "दौड़", "तेज")
         p("MAP", "map", "open map", "మ్యాప్", "మ్యాపు", "नक्शा", "मैप")
         p("BAG", "bag", "backpack", "inventory", "బ్యాగ్", "బ్యాక్‌ప్యాక్", "बैग")
@@ -125,7 +139,7 @@ object Commands {
         )
     }
 
-    private val aimKeys = setOf("AL", "AR", "AU", "AD")
+    private val aimKeys = setOf("AL", "AR", "AU", "AD", "SAL", "SAR", "SAU", "SAD")
 
     private fun tokMatch(pat: String, tok: String): Boolean {
         return if (pat.length > 1 && pat.endsWith("*")) tok.startsWith(pat.substring(0, pat.length - 1)) else tok == pat
@@ -185,7 +199,10 @@ object Commands {
                 "LEANL" -> out.add(Cmd.Tap("LEANL", "peek left"))
                 "LEANR" -> out.add(Cmd.Tap("LEANR", "peek right"))
                 "TURN" -> out.add(Cmd.Turn())
-                "AL", "AR", "AU", "AD" -> {
+                "HOLSTER" -> out.add(Cmd.Holster())
+                "MARK" -> out.add(Cmd.Mark())
+                "RUSH" -> out.add(Cmd.Rush())
+                "AL", "AR", "AU", "AD", "SAL", "SAR", "SAU", "SAD" -> {
                     var level = 1
                     if (j + 1 < keys.size && !used[j + 1] && (keys[j + 1] == "LITTLE" || keys[j + 1] == "MORE")) {
                         level = if (keys[j + 1] == "LITTLE") 0 else 2
@@ -194,11 +211,13 @@ object Commands {
                         level = if (keys[j - 1] == "LITTLE") 0 else 2
                         used[j - 1] = true
                     }
-                    when (k) {
-                        "AL" -> out.add(Cmd.Aim(-1, 0, level, "look left"))
-                        "AR" -> out.add(Cmd.Aim(1, 0, level, "look right"))
-                        "AU" -> out.add(Cmd.Aim(0, -1, level, "look up"))
-                        else -> out.add(Cmd.Aim(0, 1, level, "look down"))
+                    val fine = k.length == 3
+                    val pre = if (fine) "scope " else "look "
+                    when (k.last()) {
+                        'L' -> out.add(Cmd.Aim(-1, 0, level, pre + "left", fine))
+                        'R' -> out.add(Cmd.Aim(1, 0, level, pre + "right", fine))
+                        'U' -> out.add(Cmd.Aim(0, -1, level, pre + "up", fine))
+                        else -> out.add(Cmd.Aim(0, 1, level, pre + "down", fine))
                     }
                 }
                 else -> {}

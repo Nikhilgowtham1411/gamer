@@ -21,6 +21,7 @@ class MainActivity : Activity() {
     private lateinit var svcStatus: TextView
     private lateinit var calStatus: TextView
     private lateinit var sensLabel: TextView
+    private lateinit var resumeLabel: TextView
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
@@ -92,6 +93,38 @@ class MainActivity : Activity() {
         })
         col.addView(seek)
 
+        col.addView(text("When you touch the screen yourself", 17f, true))
+        resumeLabel = text("", 14f)
+        col.addView(resumeLabel)
+        col.addView(text("Android cancels voice-made touches when your real finger touches the screen. Voice holds (move / fire) then restart after this delay. 0 = do not restart.", 13f))
+        val seek2 = SeekBar(this)
+        seek2.max = 10
+        seek2.progress = (Store.getResumeMs(this) / 500L).toInt().coerceIn(0, 10)
+        seek2.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                Store.setResumeMs(this@MainActivity, p * 500L)
+                refresh()
+            }
+
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        col.addView(seek2)
+
+        col.addView(text("Stop", 17f, true))
+        val stopBtn = button("STOP VOICEPLAY COMPLETELY") {
+            val s = VoiceService.instance
+            if (s != null) {
+                s.fullStop()
+                svcStatus.text = "Stopping..."
+            }
+            refresh()
+        }
+        stopBtn.setBackgroundColor(0xFFC62828.toInt())
+        stopBtn.setTextColor(Color.WHITE)
+        col.addView(stopBtn)
+        col.addView(text("Releases every hold, turns the mic off and switches the accessibility service off. The STOP chip on the floating bar does the same. To use it again, turn the service ON in accessibility settings.", 13f))
+
         col.addView(text("Voice commands (English / Hindi / Telugu)", 17f, true))
         col.addView(text(
             "You can say several together: \"forward fire\", \"left little fire\".\n\n" +
@@ -102,6 +135,8 @@ class MainActivity : Activity() {
                 "SIT / LIE:  sit / kurcho / కూర్చో (crouch),  lie / padukko / పడుకో (prone)\n" +
                 "PEEK:  peek left, peek right (lean)\n" +
                 "WEAPON:  change weapon / maarchu / మార్చు  (switches between slot 1 and 2)\n" +
+                "MULTI-STEP:  mark (opens map, double-taps the middle, closes map),  close weapons / put away (then e.g. \"close weapons run\"),  rush / run fast (forward + sprint)\n" +
+                "SCOPE LOOK:  scope up, scope down, scope left, scope right (small careful moves while scoped)\n" +
                 "OTHER:  jump / kudu / దూకు,  reload / రీలోడ్,  heal / mandu / మందు,  scope,  grenade,  pick up / teesuko / తీసుకో,  vehicle / ekku / ఎక్కు,  sprint,  map,  bag,  view\n\n" +
                 "Use the EN / HI / TE chip on the bar to switch the speech language. In TE mode you can say Telugu words or English words.", 13f))
 
@@ -141,6 +176,8 @@ class MainActivity : Activity() {
         svcStatus.text = if (svc) "Accessibility service: ON" else "Accessibility service: OFF"
         svcStatus.setTextColor(if (svc) 0xFF2E7D32.toInt() else 0xFFC62828.toInt())
         calStatus.text = "Controls set up: " + Store.calibratedCount(this) + " / " + Store.items.size
-        sensLabel.text = "Sensitivity: " + String.format("%.1f", Store.getSens(this)) + "x  (higher = bigger look movement)"
+        val rs = Store.getResumeMs(this)
+        resumeLabel.text = if (rs <= 0L) "Voice holds do NOT restart after touch" else "Voice holds restart " + String.format("%.1f", rs / 1000f) + " s after touch"
+        sensLabel.text ="Sensitivity: " + String.format("%.1f", Store.getSens(this)) + "x  (higher = bigger look movement)"
     }
 }

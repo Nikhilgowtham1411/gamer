@@ -191,12 +191,15 @@ class VoiceService : AccessibilityService() {
         langBtn = lang
         val cal = chip("SETUP") { startCalib() }
         val mv = chip("MOVE") { cycleCorner() }
+        val off = chip("STOP") { fullStop() }
+        off.setTextColor(0xFFFF5252.toInt())
 
         row.addView(st)
         row.addView(mic)
         row.addView(lang)
         row.addView(cal)
         row.addView(mv)
+        row.addView(off)
 
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -431,6 +434,66 @@ class VoiceService : AccessibilityService() {
             is Cmd.ChangeWeapon -> changeWeapon()
             is Cmd.Aim -> doAim(c)
             is Cmd.Turn -> doTurn()
+            is Cmd.Holster -> doHolster()
+            is Cmd.Mark -> doMark()
+            is Cmd.Rush -> {
+                doMove(Cmd.Move(0f, -1f, "forward"))
+                later(700) { tap("SPRINT") }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ multi-step macros
+
+    private val macroSteps = ArrayList<Runnable>()
+
+    private fun later(ms: Long, block: () -> Unit) {
+        val r = object : Runnable {
+            override fun run() {
+                macroSteps.remove(this)
+                block()
+            }
+        }
+        macroSteps.add(r)
+        main.postDelayed(r, ms)
+    }
+
+    private fun cancelMacros() {
+        for (r in macroSteps) main.removeCallbacks(r)
+        macroSteps.clear()
+    }
+
+    private fun tapAt(x: Float, y: Float) {
+        val path = Path()
+        path.moveTo(x, y)
+        pendingShots.add(Shot(path, 50))
+        changed()
+    }
+
+    /** Put the weapon away: tap the fist slot, or the weapon slot that is in hand. */
+    private fun doHolster() {
+        val f = Store.get(this, "HOLSTER")
+        if (f != null) {
+            tapAt(f.x, f.y)
+        } else {
+            tap(if (weaponSlot == 0) "W1" else "W2")
+        }
+    }
+
+    /** Open the map, double-tap the middle to drop a marker, close the map. */
+    private fun doMark() {
+        val m = need("MAP") ?: return
+        tapAt(m.x, m.y)
+        later(900) {
+            val dm = screen()
+            val mx = dm.widthPixels / 2f
+            val my = dm.heightPixels / 2f
+            tapAt(mx, my)
+            later(160) { tapAt(mx, my) }
+        }
+        later(1900) {
+            val x = Store.get(this, "MAPCLOSE")
+            if (x != null) tapAt(x.x, x.y) else performGlobalAction(GLOBAL_ACTION_BACK)
         }
     }
 
@@ -469,6 +532,7 @@ class VoiceService : AccessibilityService() {
     }
 
     private fun releaseAll() {
+        cancelMacros()
         main.removeCallbacks(autoRelease)
         holdPkg = null
         if (holds.isEmpty() && !inFlight) return
@@ -525,7 +589,7 @@ class VoiceService : AccessibilityService() {
     }
 
     private fun doAim(c: Cmd.Aim) {
-        val amt = lookAmount(c.level, screen())
+        val amt = lookAmount(c.level, screen()) * (if (c.fine) 0.4f else 1f)
         swipeFromAim(c.dx * amt, c.dy * amt, 140)
     }
 
@@ -546,6 +610,7 @@ class VoiceService : AccessibilityService() {
         dirty = false
         val shots = ArrayList(pendingShots)
         pendingShots.clear()
+        main.removeCallbacks(resumeRunnable)
         dispatchNow(shots)
         main.removeCallbacks(autoRelease)
         if (holds.isNotEmpty()) {
@@ -629,13 +694,45 @@ class VoiceService : AccessibilityService() {
         send(b.build())
     }
 
+    /**
+     * Something else cancelled our touches, most likely your own finger on the screen
+     * (Android cancels app-made touches when a real touch arrives).
+     * We must NOT restart straight away, because restarting would cancel your finger in turn.
+     */
     private fun onChunkCancelled() {
         inFlight = false
         for (h in holds.values) h.stroke = null
-        if (holds.isNotEmpty()) {
-            main.postDelayed({
-                if (!inFlight && holds.isNotEmpty()) dispatchNow(emptyList())
-            }, 300)
+        if (holds.isEmpty()) return
+        main.removeCallbacks(resumeRunnable)
+        val d = Store.getResumeMs(this)
+        if (d > 0) {
+            setStatus("Touch detected - voice holds resume in " + (d / 1000f) + "s")
+            main.postDelayed(resumeRunnable, d)
+        } else {
+            setStatus("Touch detected - voice holds released")
+            holds.clear()
+            holdPkg = null
+            main.removeCallbacks(autoRelease)
         }
+    }
+
+    private val resumeRunnable = Runnable {
+        if (!inFlight && holds.isNotEmpty()) {
+            setStatus("Voice holds resumed")
+            dispatchNow(emptyList())
+        }
+    }
+
+    /** Completely stop: let go of everything, mic off, and switch the accessibility service off. */
+    fun fullStop() {
+        stopListening()
+        releaseAll()
+        setStatus("VoicePlay stopped")
+        main.postDelayed({
+            try {
+                disableSelf()
+            } catch (e: Exception) {
+            }
+        }, 300)
     }
 }

@@ -28,7 +28,9 @@ object Store {
         Item("LEANR", "LEAN / PEEK RIGHT", "Touch the lean right button"),
         Item("MAP", "MAP button", "Touch the map / mini-map (optional)"),
         Item("BAG", "BACKPACK button", "Touch the backpack button (optional)"),
-        Item("VIEW", "VIEW switch button", "Touch the first / third person switch (optional)")
+        Item("VIEW", "VIEW switch button", "Touch the first / third person switch (optional)"),
+        Item("HOLSTER", "FIST / put-away slot", "Touch the fist (no weapon) slot in the weapon bar (optional)"),
+        Item("MAPCLOSE", "MAP close (X) button", "Open the big map in the game BEFORE pressing SETUP, then touch its close button (optional)")
     )
 
     private fun prefs(c: Context) = c.getSharedPreferences("voiceplay", Context.MODE_PRIVATE)
@@ -53,6 +55,10 @@ object Store {
 
     fun getSens(c: Context): Float = prefs(c).getFloat("sens", 1.0f)
     fun setSens(c: Context, v: Float) { prefs(c).edit().putFloat("sens", v).apply() }
+
+    /** Milliseconds to wait before voice holds restart after the user touched the screen. 0 = do not restart. */
+    fun getResumeMs(c: Context): Long = prefs(c).getLong("resume_ms", 1000L)
+    fun setResumeMs(c: Context, v: Long) { prefs(c).edit().putLong("resume_ms", v).apply() }
 
     fun getLang(c: Context): Int = prefs(c).getInt("lang", 0)
     fun setLang(c: Context, v: Int) { prefs(c).edit().putInt("lang", v).apply() }
