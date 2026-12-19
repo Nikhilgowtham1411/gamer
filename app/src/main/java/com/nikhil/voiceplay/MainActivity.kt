@@ -94,19 +94,24 @@ class MainActivity : Activity() {
 
         col.addView(text("Voice commands (English / Hindi / Telugu)", 17f, true))
         col.addView(text(
-            "MOVE:  forward, back, move left, move right, stop (stops everything)\n" +
-                "LOOK:  left, right, up, down  (add: little / more)  - turn around\n" +
-                "FIRE:  fire (holds), stop fire, burst, spray, single\n" +
-                "ACTIONS:  jump, crouch, prone, reload, heal, scope, grenade, pick up, vehicle, sprint, lean left, lean right\n" +
-                "WEAPONS:  weapon one, weapon two\n\n" +
-                "Telugu / Hindi examples:  mundhuku, venakku, aagu, kaalchu, kudu, edama, kudi, konchem, ekkuva, aage, peeche, ruko, goli, baayen, dayen, thoda, zyada\n\n" +
-                "Use the EN / HI / TE chip on the bar to switch the speech language.", 13f))
+            "You can say several together: \"forward fire\", \"left little fire\".\n\n" +
+                "MOVE:  forward / mundhuku / ముందుకు / aage,  back / venakku / వెనక్కి / peeche,  move left, move right,  stop moving / nilabadu\n" +
+                "STOP:  stop / aagu / ఆగు / ruko  (releases everything)\n" +
+                "LOOK:  left / edama / ఎడమ,  right / kudi / కుడి,  up / paiki / పైకి,  down / kindaki / కిందకి,  turn around.  Add little (konchem / కొంచెం) or more (ekkuva / ఎక్కువ)\n" +
+                "FIRE:  fire / kaalchu / కాల్చు / goli (keeps firing),  stop fire / kaalchaku / కాల్చకు,  burst, spray, single\n" +
+                "SIT / LIE:  sit / kurcho / కూర్చో (crouch),  lie / padukko / పడుకో (prone)\n" +
+                "PEEK:  peek left, peek right (lean)\n" +
+                "WEAPON:  change weapon / maarchu / మార్చు  (switches between slot 1 and 2)\n" +
+                "OTHER:  jump / kudu / దూకు,  reload / రీలోడ్,  heal / mandu / మందు,  scope,  grenade,  pick up / teesuko / తీసుకో,  vehicle / ekku / ఎక్కు,  sprint,  map,  bag,  view\n\n" +
+                "Use the EN / HI / TE chip on the bar to switch the speech language. In TE mode you can say Telugu words or English words.", 13f))
 
         col.addView(text("Notes", 17f, true))
         col.addView(text(
-            "- Game voice chat and this app both use the microphone. Android may give it to only one at a time.\n" +
+            "- Your own touch and your voice work together. While a command is being applied, a running touch of yours can be interrupted for a moment.\n" +
+                "- Holds (move / fire) are let go automatically when you leave the game, turn the screen off, say stop, or after 90 seconds.\n" +
+                "- Game voice chat and this app both use the microphone. Android may give it to only one at a time.\n" +
                 "- Games can have anti-cheat rules about automated touches. Try on a spare account first.\n" +
-                "- If a hold gets stuck, say stop or tap the MIC chip to turn it off.", 13f))
+                "- If anything feels stuck, tap the MIC chip to turn it off, or switch the accessibility service OFF.", 13f))
 
         val sv = ScrollView(this)
         sv.addView(col)

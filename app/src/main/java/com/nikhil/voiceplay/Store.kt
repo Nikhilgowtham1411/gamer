@@ -24,8 +24,11 @@ object Store {
         Item("PICKUP", "PICK UP button", "Touch where the pick-up button shows"),
         Item("VEHICLE", "VEHICLE button", "Touch where the vehicle button shows"),
         Item("SPRINT", "SPRINT icon", "Touch where the sprint icon shows"),
-        Item("LEANL", "LEAN LEFT", "Touch the lean left button"),
-        Item("LEANR", "LEAN RIGHT", "Touch the lean right button")
+        Item("LEANL", "LEAN / PEEK LEFT", "Touch the lean left button"),
+        Item("LEANR", "LEAN / PEEK RIGHT", "Touch the lean right button"),
+        Item("MAP", "MAP button", "Touch the map / mini-map (optional)"),
+        Item("BAG", "BACKPACK button", "Touch the backpack button (optional)"),
+        Item("VIEW", "VIEW switch button", "Touch the first / third person switch (optional)")
     )
 
     private fun prefs(c: Context) = c.getSharedPreferences("voiceplay", Context.MODE_PRIVATE)
